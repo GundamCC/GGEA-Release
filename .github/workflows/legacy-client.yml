@@ -1,0 +1,103 @@
+name: Verify legacy client upgrade
+on:
+  release:
+    types: [published]
+  repository_dispatch:
+    types: [legacy-client-release]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Current stable main release (vA.B.C.D)
+        required: true
+        type: string
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: legacy-client-release
+  cancel-in-progress: false
+jobs:
+  plan:
+    if: github.repository == 'GundamCC/GGEA-Release' && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      digest: ${{ steps.plan.outputs.digest }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: {ref: main, persist-credentials: false}
+      - id: plan
+        env:
+          TAG: ${{ inputs.tag || github.event.client_payload.tag || github.event.release.tag_name }}
+        run: python3 tools/legacy_release.py plan --tag "$TAG"
+  sync:
+    needs: plan
+    if: needs.plan.outputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    env:
+      TAG: ${{ needs.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: {ref: main}
+      - run: python3 tools/legacy_release.py prepare --tag "$TAG"
+      - name: Publish manifest and versioned index together
+        run: |
+          python3 tools/legacy_release.py guard --tag "$TAG"
+          git add -- compat/latest/release.json "compat/$TAG/files.json.br"
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "同步 $TAG 旧版兼容索引"
+            git push origin HEAD:main
+          fi
+  old-client:
+    needs: [plan, sync]
+    runs-on: windows-2022
+    timeout-minutes: 42
+    env:
+      TAG: ${{ needs.plan.outputs.tag }}
+    outputs:
+      bytes: ${{ steps.probe.outputs.bytes }}
+      files: ${{ steps.probe.outputs.files }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: {ref: main, persist-credentials: false}
+      - name: Wait for the public manifest
+        shell: pwsh
+        run: |
+          $deadline = [DateTime]::UtcNow.AddMinutes(7)
+          do {
+            $manifest = Invoke-RestMethod 'https://raw.githubusercontent.com/GundamCC/GGEA-Release/main/compat/latest/release.json' -TimeoutSec 30
+            if ("v$($manifest.version)" -ceq $env:TAG) { exit 0 }
+            Start-Sleep -Seconds 15
+          } while ([DateTime]::UtcNow -lt $deadline)
+          throw '旧客户端可见的公开兼容清单仍未更新'
+      - name: Check, download and apply with the published v1.5.20.1 EXE
+        id: probe
+        shell: pwsh
+        run: |
+          ./tools/test-legacy-client.ps1 -Tag $env:TAG -Receipt "$env:RUNNER_TEMP/receipt.json"
+          $r = Get-Content "$env:RUNNER_TEMP/receipt.json" -Raw | ConvertFrom-Json
+          "bytes=$($r.downloadedBytes)" >> $env:GITHUB_OUTPUT
+          "files=$($r.files)" >> $env:GITHUB_OUTPUT
+  record:
+    needs: [plan, old-client]
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: {ref: main}
+      - name: Record successful public upgrade
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+          DIGEST: ${{ needs.plan.outputs.digest }}
+          BYTES: ${{ needs.old-client.outputs.bytes }}
+          FILES: ${{ needs.old-client.outputs.files }}
+        run: |
+          python3 tools/legacy_release.py guard --tag "$TAG"
+          jq -n --arg tag "$TAG" --arg digest "$DIGEST" --argjson bytes "$BYTES" --argjson files "$FILES" --arg run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" '{tag:$tag,archiveDigest:$digest,client:"v1.5.20.1",downloadedBytes:$bytes,verifiedFiles:$files,run:$run}' > compat/latest/verified.json
+          git add -- compat/latest/verified.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "记录 $TAG 旧客户端公开更新验收"
+            git push origin HEAD:main
+          fi
