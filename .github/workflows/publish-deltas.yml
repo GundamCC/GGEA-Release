@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: GundamCC/GGEA-SD-Gundam-G-Generation-Eternal-Assistant
-          ref: 19217c97822a8b753a424a9106f083a4c882987d
+          ref: 5aa69d504008657a96960a75a46b617ad06b58ac
           persist-credentials: false
       - name: Build from published full packages
         shell: pwsh
