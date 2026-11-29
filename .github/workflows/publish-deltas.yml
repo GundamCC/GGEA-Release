@@ -1,0 +1,58 @@
+name: Publish release deltas
+on:
+  schedule:
+    - cron: '4,19,34,49 * * * *'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published main repository tag (vA.B.C.D)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+jobs:
+  plan:
+    if: github.repository == 'GundamCC/GGEA-Release'
+    runs-on: ubuntu-latest
+    outputs:
+      tags: ${{ steps.plan.outputs.tags }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: {persist-credentials: false}
+      - id: plan
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/plan_deltas.py
+
+  publish:
+    needs: plan
+    if: needs.plan.outputs.tags != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: ${{ fromJSON(needs.plan.outputs.tags) }}
+    concurrency:
+      group: publish-deltas-${{ matrix.tag }}
+      cancel-in-progress: false
+    runs-on: windows-2022
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ matrix.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # 写入作业只使用经审查的脚本提交，待发布版本只提供正式 ZIP 数据。
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          repository: GundamCC/GGEA-SD-Gundam-G-Generation-Eternal-Assistant
+          ref: 19217c97822a8b753a424a9106f083a4c882987d
+          persist-credentials: false
+      - name: Build from published full packages
+        shell: pwsh
+        run: ./tools/build-release-deltas.ps1 -Tag $env:TAG -OutputDirectory "$env:RUNNER_TEMP/ota"
+      - name: Upload missing assets and verify the release
+        shell: pwsh
+        run: ./tools/upload-release-deltas.ps1 -Tag $env:TAG -Directory "$env:RUNNER_TEMP/ota"

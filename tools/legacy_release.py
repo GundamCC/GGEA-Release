@@ -23,8 +23,13 @@ def read_url(url):
 
 
 def official(tag):
-    with read_url(f"https://api.github.com/repos/{MAIN}/releases/{tag}") as response:
-        release = json.load(response)
+    endpoint = f"repos/{MAIN}/releases/{tag}"
+    if os.environ.get("GH_TOKEN"):
+        # CI 查询元数据使用作业配额；正式包和原版 EXE 仍走公开下载路径。
+        release = json.loads(subprocess.check_output(["gh", "api", endpoint]))
+    else:
+        with read_url(f"https://api.github.com/{endpoint}") as response:
+            release = json.load(response)
     actual = release["tag_name"]
     if not re.fullmatch(r"v\d+\.\d+\.\d+\.\d+", actual) or release["draft"] or release["prerelease"]:
         raise ValueError("Expected a stable release")
