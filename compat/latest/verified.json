@@ -1,8 +1,8 @@
 {
-  "tag": "v1.5.44.4",
-  "archiveDigest": "sha256:12e961f84456b387f4a1c28f6fcb2ab4fda1e01eba268160ec1b4c9772af9d0f",
+  "tag": "v1.5.44.5",
+  "archiveDigest": "sha256:13f145eccfb157cf1fe07d1f25fd684f11420f57fa19972f4ecd03c3e23a2ac2",
   "client": "v1.5.20.1",
-  "downloadedBytes": 85230477,
+  "downloadedBytes": 85230713,
   "verifiedFiles": 1657,
-  "run": "https://github.com/GundamCC/GGEA-Release/actions/runs/47339199871"
+  "run": "https://github.com/GundamCC/GGEA-Release/actions/runs/47525818137"
 }
