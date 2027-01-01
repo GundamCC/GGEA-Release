@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "version": "1.6.7.1",
+  "version": "1.6.7.3",
   "runtime": "win-x64",
-  "packageName": "GGEA-v1.6.7.1-win-x64.zip",
-  "packageSize": 222032041,
-  "sha256": "8ee2048cae910f3680a9c8110e64d29c9a2e64fa6ebab901634fa816afcf4765",
-  "packageUrl": "https://github.com/GundamCC/GGEA-SD-Gundam-G-Generation-Eternal-Assistant/releases/download/v1.6.7.1/GGEA-v1.6.7.1-win-x64.zip",
-  "notes": "旧版客户端可通过官方完整包按文件升级到 v1.6.7.1。",
+  "packageName": "GGEA-v1.6.7.3-win-x64.zip",
+  "packageSize": 222045721,
+  "sha256": "1d46d9187efda46629f09219726fbb34d65dac58810cfaf2f08d058e8b45e55d",
+  "packageUrl": "https://github.com/GundamCC/GGEA-SD-Gundam-G-Generation-Eternal-Assistant/releases/download/v1.6.7.3/GGEA-v1.6.7.3-win-x64.zip",
+  "notes": "旧版客户端可通过官方完整包按文件升级到 v1.6.7.3。",
   "index": {
-    "url": "https://raw.githubusercontent.com/GundamCC/GGEA-Release/main/compat/v1.6.7.1/files.json.br",
-    "size": 114274,
-    "sha256": "2cdcd943d58bb0bb684a3048928e64332f04f4a5f53f9c302757298750a3fa23"
+    "url": "https://raw.githubusercontent.com/GundamCC/GGEA-Release/main/compat/v1.6.7.3/files.json.br",
+    "size": 114394,
+    "sha256": "6fc03bb6de20faadecc2f3a2c2f3936d857099bc120a8efdf410db97b975066a"
   }
 }
